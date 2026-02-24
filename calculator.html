@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>计算器</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: #f0f0f0;
+      font-family: Arial, sans-serif;
+    }
+
+    .calculator {
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 16px;
+      width: 280px;
+    }
+
+    .display {
+      background: #f9f9f9;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      text-align: right;
+    }
+
+    .display .expression {
+      font-size: 13px;
+      color: #888;
+      min-height: 18px;
+      word-break: break-all;
+    }
+
+    .display .result {
+      font-size: 28px;
+      color: #222;
+      word-break: break-all;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    button {
+      padding: 16px 0;
+      font-size: 18px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    button:active {
+      background: #e0e0e0;
+    }
+
+    .btn-operator {
+      background: #f5f5f5;
+    }
+
+    .btn-equal {
+      background: #333;
+      color: #fff;
+      border-color: #333;
+    }
+
+    .btn-equal:active {
+      background: #555;
+    }
+
+    .btn-clear {
+      color: #c00;
+    }
+
+    .btn-wide {
+      grid-column: span 2;
+    }
+  </style>
+</head>
+<body>
+
+<div class="calculator">
+  <div class="display">
+    <div class="expression" id="expression"></div>
+    <div class="result" id="result">0</div>
+  </div>
+  <div class="buttons">
+    <!-- 第一行 -->
+    <button class="btn-clear" onclick="clearAll()">C</button>
+    <button class="btn-operator" onclick="deleteLast()">⌫</button>
+    <button class="btn-operator" onclick="inputPercent()">%</button>
+    <button class="btn-operator" onclick="inputOperator('/')">÷</button>
+    <!-- 第二行 -->
+    <button onclick="inputDigit('7')">7</button>
+    <button onclick="inputDigit('8')">8</button>
+    <button onclick="inputDigit('9')">9</button>
+    <button class="btn-operator" onclick="inputOperator('*')">×</button>
+    <!-- 第三行 -->
+    <button onclick="inputDigit('4')">4</button>
+    <button onclick="inputDigit('5')">5</button>
+    <button onclick="inputDigit('6')">6</button>
+    <button class="btn-operator" onclick="inputOperator('-')">−</button>
+    <!-- 第四行 -->
+    <button onclick="inputDigit('1')">1</button>
+    <button onclick="inputDigit('2')">2</button>
+    <button onclick="inputDigit('3')">3</button>
+    <button class="btn-operator" onclick="inputOperator('+')">+</button>
+    <!-- 第五行 -->
+    <button class="btn-wide" onclick="inputDigit('0')">0</button>
+    <button onclick="inputDot()">.</button>
+    <button class="btn-equal" onclick="calculate()">=</button>
+  </div>
+</div>
+
+<script>
+  // 状态
+  var expression = '';   // 完整表达式字符串（用于计算）
+  var displayExpr = '';  // 显示用表达式（把符号换成 ×÷）
+  var justCalculated = false; // 上一步是否刚按了等号
+
+  function updateDisplay() {
+    document.getElementById('expression').textContent = displayExpr;
+    document.getElementById('result').textContent = expression || '0';
+  }
+
+  function inputDigit(d) {
+    if (justCalculated) {
+      // 刚算完再按数字，开始新计算
+      expression = '';
+      displayExpr = '';
+      justCalculated = false;
+    }
+    expression += d;
+    displayExpr += d;
+    updateDisplay();
+  }
+
+  function inputOperator(op) {
+    justCalculated = false;
+    // 如果表达式末尾已经是运算符，替换掉
+    if (expression.length > 0 && '+-*/'.includes(expression.slice(-1))) {
+      expression = expression.slice(0, -1);
+      displayExpr = displayExpr.slice(0, -1);
+    }
+    expression += op;
+    // 显示用符号
+    var display = op === '*' ? '×' : op === '/' ? '÷' : op;
+    displayExpr += display;
+    updateDisplay();
+  }
+
+  function inputDot() {
+    if (justCalculated) {
+      expression = '0';
+      displayExpr = '0';
+      justCalculated = false;
+    }
+    // 找最后一段数字，检查是否已有小数点
+    var parts = expression.split(/[+\-*/]/);
+    var lastPart = parts[parts.length - 1];
+    if (lastPart.includes('.')) return;
+    if (lastPart === '') {
+      expression += '0';
+      displayExpr += '0';
+    }
+    expression += '.';
+    displayExpr += '.';
+    updateDisplay();
+  }
+
+  function inputPercent() {
+    // 把当前数字 ÷100
+    try {
+      var val = eval(expression);
+      expression = String(val / 100);
+      displayExpr = expression;
+      justCalculated = false;
+      updateDisplay();
+    } catch(e) {}
+  }
+
+  function deleteLast() {
+    if (justCalculated) {
+      clearAll();
+      return;
+    }
+    if (expression.length === 0) return;
+    var last = expression.slice(-1);
+    expression = expression.slice(0, -1);
+    displayExpr = displayExpr.slice(0, -1);
+    updateDisplay();
+  }
+
+  function clearAll() {
+    expression = '';
+    displayExpr = '';
+    justCalculated = false;
+    document.getElementById('expression').textContent = '';
+    document.getElementById('result').textContent = '0';
+  }
+
+  function calculate() {
+    if (expression === '') return;
+    try {
+      // 安全起见只允许数字和四则运算符
+      if (!/^[0-9+\-*/.]+$/.test(expression)) {
+        document.getElementById('result').textContent = '错误';
+        return;
+      }
+      var result = Function('"use strict"; return (' + expression + ')')();
+      if (!isFinite(result)) {
+        document.getElementById('expression').textContent = expression;
+        document.getElementById('result').textContent = '除数不能为 0';
+        expression = '';
+        displayExpr = '';
+        return;
+      }
+      // 避免浮点精度问题
+      result = parseFloat(result.toPrecision(12));
+      document.getElementById('expression').textContent = displayExpr + ' =';
+      document.getElementById('result').textContent = result;
+      expression = String(result);
+      displayExpr = String(result);
+      justCalculated = true;
+    } catch(e) {
+      document.getElementById('result').textContent = '输入有误';
+      expression = '';
+      displayExpr = '';
+    }
+  }
+
+  // 支持键盘输入
+  document.addEventListener('keydown', function(e) {
+    if (e.key >= '0' && e.key <= '9') inputDigit(e.key);
+    else if (e.key === '+') inputOperator('+');
+    else if (e.key === '-') inputOperator('-');
+    else if (e.key === '*') inputOperator('*');
+    else if (e.key === '/') { e.preventDefault(); inputOperator('/'); }
+    else if (e.key === '.') inputDot();
+    else if (e.key === 'Enter' || e.key === '=') calculate();
+    else if (e.key === 'Backspace') deleteLast();
+    else if (e.key === 'Escape') clearAll();
+  });
+</script>
+
+</body>
+</html>
